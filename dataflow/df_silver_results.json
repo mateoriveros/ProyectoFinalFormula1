@@ -1,0 +1,354 @@
+{
+	"name": "df_silver_results",
+	"properties": {
+		"folder": {
+			"name": "silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "sql_bronze_results",
+						"type": "DatasetReference"
+					},
+					"name": "sourceResults"
+				},
+				{
+					"dataset": {
+						"referenceName": "sql_silver_races",
+						"type": "DatasetReference"
+					},
+					"name": "sourceRaces"
+				},
+				{
+					"dataset": {
+						"referenceName": "sql_silver_drivers",
+						"type": "DatasetReference"
+					},
+					"name": "sourceDrivers"
+				},
+				{
+					"dataset": {
+						"referenceName": "sql_silver_constructors",
+						"type": "DatasetReference"
+					},
+					"name": "sourceConstructors"
+				},
+				{
+					"dataset": {
+						"referenceName": "sql_silver_status",
+						"type": "DatasetReference"
+					},
+					"name": "sourceStatus"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "sql_silver_results",
+						"type": "DatasetReference"
+					},
+					"name": "sinkResults"
+				},
+				{
+					"dataset": {
+						"referenceName": "sql_silver_quarantine_results",
+						"type": "DatasetReference"
+					},
+					"name": "sinkQuarantine"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "selectRaces"
+				},
+				{
+					"name": "selectDrivers"
+				},
+				{
+					"name": "selectConstructors"
+				},
+				{
+					"name": "selectStatus"
+				},
+				{
+					"name": "lookup1"
+				},
+				{
+					"name": "lookup2"
+				},
+				{
+					"name": "lookup3"
+				},
+				{
+					"name": "lookup4"
+				},
+				{
+					"name": "derivedColumn2"
+				},
+				{
+					"name": "split1"
+				},
+				{
+					"name": "derivedColumn3"
+				},
+				{
+					"name": "select1"
+				},
+				{
+					"name": "aggregate1"
+				},
+				{
+					"name": "select2"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          resultId as string,",
+				"          raceId as string,",
+				"          driverId as string,",
+				"          constructorId as string,",
+				"          number as string,",
+				"          grid as string,",
+				"          position as string,",
+				"          positionText as string,",
+				"          positionOrder as string,",
+				"          points as string,",
+				"          laps as string,",
+				"          time as string,",
+				"          milliseconds as string,",
+				"          fastestLap as string,",
+				"          rank as string,",
+				"          fastestLapTime as string,",
+				"          fastestLapSpeed as string,",
+				"          statusId as string,",
+				"          {_source_file} as string,",
+				"          {_ingested_at} as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> sourceResults",
+				"source(output(",
+				"          race_id as integer,",
+				"          season_year as integer,",
+				"          round_number as integer,",
+				"          circuit_id as integer,",
+				"          race_name as string,",
+				"          race_date as date,",
+				"          race_time_utc as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> sourceRaces",
+				"source(output(",
+				"          driver_id as integer,",
+				"          driver_ref as string,",
+				"          permanent_number as integer,",
+				"          driver_code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as date,",
+				"          nationality as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> sourceDrivers",
+				"source(output(",
+				"          constructor_id as integer,",
+				"          constructor_ref as string,",
+				"          constructor_name as string,",
+				"          nationality as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> sourceConstructors",
+				"source(output(",
+				"          status_id as integer,",
+				"          status_description as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> sourceStatus",
+				"sourceResults derive(result_key = toInteger(trim(resultId)),",
+				"          race_key = toInteger(trim(raceId)),",
+				"          driver_key = toInteger(trim(driverId)),",
+				"          constructor_key = toInteger(trim(constructorId)),",
+				"          status_key = toInteger(trim(statusId)),",
+				"          points_value = toDecimal(trim(points), 6, 2)) ~> derivedColumn1",
+				"sourceRaces select(mapColumn(",
+				"          lk_race_id = race_id",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectRaces",
+				"sourceDrivers select(mapColumn(",
+				"          lk_driver_id = driver_id",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectDrivers",
+				"sourceConstructors select(mapColumn(",
+				"          lk_constructor_id = constructor_id",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectConstructors",
+				"sourceStatus select(mapColumn(",
+				"          lk_status_id = status_id",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectStatus",
+				"derivedColumn1, selectRaces lookup(race_key == lk_race_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookup1",
+				"lookup1, selectDrivers lookup(driver_key == lk_driver_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookup2",
+				"lookup2, selectConstructors lookup(constructor_key == lk_constructor_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookup3",
+				"lookup3, selectStatus lookup(status_key == lk_status_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookup4",
+				"lookup4 derive(quality_reason = case(     isNull(result_key), 'ID_RESULTADO_INVALIDO',     isNull(points_value), 'PUNTOS_INVALIDOS',     points_value < 0, 'PUNTOS_NEGATIVOS',     isNull(lk_race_id), 'CARRERA_INEXISTENTE',     isNull(lk_driver_id), 'PILOTO_INEXISTENTE',     isNull(lk_constructor_id), 'CONSTRUCTOR_INEXISTENTE',     isNull(lk_status_id), 'ESTADO_INEXISTENTE',     'VALIDO' )) ~> derivedColumn2",
+				"derivedColumn2 split(quality_reason == 'VALIDO',",
+				"     disjoint: false) ~> split1@(validResults, invalidResults)",
+				"split1@validResults derive(grid = toInteger(trim(grid)),",
+				"          position = iif(isInteger(trim(position)), toInteger(trim(position)), toInteger(null())),",
+				"          positionText = trim(positionText),",
+				"          positionOrder = toInteger(trim(positionOrder)),",
+				"          laps = toInteger(trim(laps)),",
+				"          milliseconds = iif(isLong(trim(milliseconds)), toLong(trim(milliseconds)), toLong(null())),",
+				"          fastestLapSpeed = iif(isDecimal(trim(fastestLapSpeed)), toDecimal(trim(fastestLapSpeed), 6, 3), toDecimal(null(), 6, 3)),",
+				"          fastestLapTime = iif(     regexMatch(trim(fastestLapTime), '^[0-9]+:[0-9]{2}[.][0-9]{3}$'),     toInteger(split(trim(fastestLapTime), ':')[1]) * 60000     + toInteger(toDecimal(split(trim(fastestLapTime), ':')[2], 8, 3) * 1000),     toInteger(null()) )) ~> derivedColumn3",
+				"derivedColumn3 select(mapColumn(",
+				"          result_id = result_key,",
+				"          race_id = race_key,",
+				"          driver_id = driver_key,",
+				"          constructor_id = constructor_key,",
+				"          grid_position = grid,",
+				"          final_position = position,",
+				"          position_text = positionText,",
+				"          position_order = positionOrder,",
+				"          points = points_value,",
+				"          laps_completed = laps,",
+				"          race_time_ms = milliseconds,",
+				"          fastest_lap_ms = fastestLapTime,",
+				"          fastest_lap_speed_kph = fastestLapSpeed,",
+				"          status_id = status_key",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"select1 aggregate(groupBy(result_id),",
+				"     race_id = first(race_id),",
+				"          driver_id = first(driver_id),",
+				"          constructor_id = first(constructor_id),",
+				"          grid_position = first(grid_position),",
+				"          final_position = first(final_position),",
+				"          position_text = first(position_text),",
+				"          position_order = first(position_order),",
+				"          points = first(points),",
+				"          laps_completed = first(laps_completed),",
+				"          race_time_ms = first(race_time_ms),",
+				"          fastest_lap_ms = first(fastest_lap_ms),",
+				"          fastest_lap_speed_kph = first(fastest_lap_speed_kph),",
+				"          status_id = first(status_id)) ~> aggregate1",
+				"split1@invalidResults select(mapColumn(",
+				"          raw_result_id = resultId,",
+				"          raw_race_id = raceId,",
+				"          raw_driver_id = driverId,",
+				"          raw_constructor_id = constructorId,",
+				"          raw_points = points,",
+				"          {_source_file},",
+				"          quarantine_reason = quality_reason",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select2",
+				"aggregate1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          result_id as integer,",
+				"          race_id as integer,",
+				"          driver_id as integer,",
+				"          constructor_id as integer,",
+				"          status_id as integer,",
+				"          grid_position as integer,",
+				"          final_position as integer,",
+				"          position_text as string,",
+				"          position_order as integer,",
+				"          points as decimal(6,2),",
+				"          laps_completed as integer,",
+				"          race_time_ms as long,",
+				"          fastest_lap_ms as integer,",
+				"          fastest_lap_speed_kph as decimal(6,3)",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     truncate:true,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          result_id,",
+				"          race_id,",
+				"          driver_id,",
+				"          constructor_id,",
+				"          status_id,",
+				"          grid_position,",
+				"          final_position,",
+				"          position_text,",
+				"          position_order,",
+				"          points,",
+				"          laps_completed,",
+				"          race_time_ms,",
+				"          fastest_lap_ms,",
+				"          fastest_lap_speed_kph",
+				"     )) ~> sinkResults",
+				"select2 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          quarantine_id as long,",
+				"          raw_result_id as string,",
+				"          raw_race_id as string,",
+				"          raw_driver_id as string,",
+				"          raw_constructor_id as string,",
+				"          raw_points as string,",
+				"          quarantine_reason as string,",
+				"          {_source_file} as string,",
+				"          {_rejected_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     truncate:true,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raw_result_id,",
+				"          raw_race_id,",
+				"          raw_driver_id,",
+				"          raw_constructor_id,",
+				"          raw_points,",
+				"          quarantine_reason,",
+				"          {_source_file}",
+				"     )) ~> sinkQuarantine"
+			]
+		}
+	}
+}

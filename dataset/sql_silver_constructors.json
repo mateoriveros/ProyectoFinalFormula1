@@ -1,0 +1,37 @@
+{
+	"name": "sql_silver_constructors",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_sql_formula1",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "sql/silver"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "constructor_id",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "constructor_ref",
+				"type": "nvarchar"
+			},
+			{
+				"name": "constructor_name",
+				"type": "nvarchar"
+			},
+			{
+				"name": "nationality",
+				"type": "nvarchar"
+			}
+		],
+		"typeProperties": {
+			"schema": "silver",
+			"table": "constructors"
+		}
+	}
+}

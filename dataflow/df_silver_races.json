@@ -1,0 +1,112 @@
+{
+	"name": "df_silver_races",
+	"properties": {
+		"folder": {
+			"name": "silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "sql_bronze_races",
+						"type": "DatasetReference"
+					},
+					"name": "sourceRaces"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "sql_silver_races",
+						"type": "DatasetReference"
+					},
+					"name": "sinkRaces"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "select1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          raceId as string,",
+				"          year as string,",
+				"          round as string,",
+				"          circuitId as string,",
+				"          name as string,",
+				"          date as string,",
+				"          time as string,",
+				"          url as string,",
+				"          fp1_date as string,",
+				"          fp1_time as string,",
+				"          fp2_date as string,",
+				"          fp2_time as string,",
+				"          fp3_date as string,",
+				"          fp3_time as string,",
+				"          quali_date as string,",
+				"          quali_time as string,",
+				"          sprint_date as string,",
+				"          sprint_time as string,",
+				"          {_source_file} as string,",
+				"          {_ingested_at} as timestamp",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> sourceRaces",
+				"sourceRaces derive(raceId = toInteger(trim(raceId)),",
+				"          year = toInteger(trim(year)),",
+				"          round = toInteger(trim(round)),",
+				"          circuitId = toInteger(trim(circuitId)),",
+				"          name = trim(name),",
+				"          date = case(     regexMatch(trim(date), '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),     toDate(trim(date), 'yyyy-MM-dd'),      regexMatch(trim(date), '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'),     toDate(trim(date), 'dd/MM/yyyy'),      regexMatch(trim(date), '^[0-9]{4}/[0-9]{2}/[0-9]{2}$'),     toDate(trim(date), 'yyyy/MM/dd'),      regexMatch(trim(date), '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$'),     toDate(trim(date), 'dd-MMM-yyyy'),      regexMatch(trim(date), '^[0-9]{2}-[0-9]{2}-[0-9]{4}$'),     toDate(trim(date), 'MM-dd-yyyy'),      toDate(null()) ),",
+				"          time = iif(     regexMatch(trim(time), '^[0-9]{2}:[0-9]{2}:[0-9]{2}$'),     toTimestamp(concat('1970-01-01 ', trim(time)), 'yyyy-MM-dd HH:mm:ss', 'UTC'),     toTimestamp(null()) )) ~> derivedColumn1",
+				"derivedColumn1 select(mapColumn(",
+				"          race_id = raceId,",
+				"          season_year = year,",
+				"          round_number = round,",
+				"          circuit_id = circuitId,",
+				"          race_name = name,",
+				"          race_date = date,",
+				"          race_time_utc = time",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"select1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          race_id as integer,",
+				"          season_year as integer,",
+				"          round_number as integer,",
+				"          circuit_id as integer,",
+				"          race_name as string,",
+				"          race_date as date,",
+				"          race_time_utc as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     truncate:true,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          race_id,",
+				"          season_year,",
+				"          round_number,",
+				"          circuit_id,",
+				"          race_name,",
+				"          race_date,",
+				"          race_time_utc",
+				"     )) ~> sinkRaces"
+			]
+		}
+	}
+}
